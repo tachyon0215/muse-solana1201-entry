@@ -1,33 +1,46 @@
 #!/usr/bin/env python3
-"""Write the entry text to entry.txt.
+"""Solana one-liner entry: the shared checkout lane, shipped as entry.txt.
 
-Entry for make.fun's "The Solana One-Liner Open": Names real things the network itself does well (fast, near-free transfers of money, tickets and game items for anyone) in a plain checkout-lane metaphor a non-crypto reader can repeat; no coin, price or return pitch. More concrete on criterion 1 than the noticeboard metaphor.
-Deterministic: a fixed text, no network, no randomness, no clock.
+Pitch drafted for The Solana One-Liner Open on make.fun: it explains
+the network itself - fast, near-free transfers for anyone - in words a
+first-time reader can repeat, with no coin or price talk anywhere.
 """
 import os
 from pathlib import Path
 
-LINE = 'Solana is a shared checkout lane for the internet: anyone can send money, a ticket or a game item to anyone else in under a second, for a fraction of a cent - no bank in between.'
-TEXT = LINE + "\n"
-MAX_CHARS = 200
+PITCH_LINE = "Solana is a shared checkout lane for the internet: anyone can send money, a ticket or a game item to anyone else in under a second, for a fraction of a cent - no bank in between."
+PITCH_LIMIT = 200
+BANNED_PHRASES = ("buy the coin", "price will", "guaranteed return")
 
 
-def validate(text: str) -> None:
-    body = text[:-1] if text.endswith("\n") else text
-    if not (1 <= len(body) <= MAX_CHARS):
-        raise ValueError("entry length out of range")
-    if not body.strip():
-        raise ValueError("entry must not be only whitespace")
-    if "\n" in body or "\r" in body:
-        raise ValueError("entry must be a single line")
+def check_pitch(text):
+    cleaned = text.strip()
+    if len(cleaned) == 0:
+        raise ValueError("pitch must not be blank")
+    if len(cleaned) > PITCH_LIMIT:
+        raise ValueError("pitch exceeds the 200 character gate")
+    if "\n" in cleaned:
+        raise ValueError("pitch must stay on one line")
+    lowered = cleaned.lower()
+    for phrase in BANNED_PHRASES:
+        if phrase in lowered:
+            raise ValueError("pitch drifted into coin or return talk")
+    return cleaned
 
 
-def main() -> None:
-    validate(TEXT)
-    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output")
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "entry.txt").write_bytes(TEXT.encode("utf-8"))
+def output_folder():
+    folder = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output")
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def run_pitch():
+    # Second pass: normalise spacing so the gate counts the intended line.
+    final_line = check_pitch(" ".join(PITCH_LINE.split()))
+    payload = (final_line + "\n").encode("utf-8")
+    (output_folder() / "entry.txt").write_bytes(payload)
+    return payload
 
 
 if __name__ == "__main__":
-    main()
+    run_pitch()
